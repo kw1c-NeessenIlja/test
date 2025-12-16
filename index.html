@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LED Controller</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0a0a0a;
+  color: #fff;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-container {
+  max-width: 500px;
+  margin: 0 auto;
+  background: #1a1a1a;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 60px 24px 20px;
+  background: linear-gradient(180deg, #1a1a1a 0%, #151515 100%);
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.header-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.settings-btn {
+  width: 40px;
+  height: 40px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 24px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  padding: 10px 20px;
+  background: rgba(255,255,255,0.05);
+  border: none;
+  border-radius: 20px;
+  color: rgba(255,255,255,0.5);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.3s;
+}
+
+.tab.active {
+  background: rgba(255,255,255,0.15);
+  color: white;
+}
+
+.content {
+  flex: 1;
+  padding: 0 24px 100px;
+}
+
+.room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+}
+
+.room-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.room-icon {
+  font-size: 24px;
+}
+
+.room-name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.all-off-btn {
+  padding: 8px 16px;
+  background: rgba(255,100,100,0.2);
+  border: none;
+  border-radius: 12px;
+  color: #ff6464;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.light-card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 20px;
+  padding: 20px;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s;
+}
+
+.light-card.active {
+  background: rgba(255,255,255,0.08);
+}
+
+.light-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.light-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.light-icon-wrapper {
+  width: 48px;
+  height: 48px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  position: relative;
+}
+
+.light-icon-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 16px;
+  padding: 2px;
+  background: linear-gradient(135deg, transparent, rgba(255,255,255,0.2));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.light-card.active .light-icon-wrapper::before {
+  opacity: 1;
+}
+
+.light-details h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.light-details p {
+  font-size: 13px;
+  color: rgba(255,255,255,0.5);
+}
+
+.toggle-switch {
+  width: 51px;
+  height: 31px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.toggle-switch::after {
+  content: '✓';
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  background: #444;
+  border-radius: 13.5px;
+  top: 2px;
+  left: 2px;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: transparent;
+}
+
+.toggle-switch.active {
+  background: rgba(255,255,255,0.2);
+}
+
+.toggle-switch.active::after {
+  transform: translateX(20px);
+  background: white;
+  color: #000;
+}
+
+.light-preview {
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.light-preview-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.color-sliders {
+  margin-bottom: 16px;
+}
+
+.color-slider {
+  margin-bottom: 12px;
+}
+
+.color-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.7);
+}
+
+.color-value {
+  font-weight: 600;
+}
+
+.slider-container {
+  position: relative;
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
+}
+
+input[type="range"] {
+  position: absolute;
+  width: 100%;
+  height: 6px;
+  -webkit-appearance: none;
+  background: transparent;
+  outline: none;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-secondary {
+  background: rgba(255,255,255,0.1);
+  color: white;
+}
+
+.btn-primary {
+  background: white;
+  color: #000;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status-text {
+  text-align: center;
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  min-height: 16px;
+}
+
+.status-text.success {
+  color: #4ade80;
+}
+
+.status-text.error {
+  color: #f87171;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 500px;
+  background: rgba(26,26,26,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding: 12px 24px 32px;
+  display: flex;
+  justify-content: space-around;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: rgba(255,255,255,0.5);
+  font-size: 10px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-item.active {
+  color: white;
+}
+
+.nav-icon {
+  font-size: 24px;
+}
+
+@media (max-width: 600px) {
+  .app-container {
+    max-width: 100%;
+  }
+  
+  .bottom-nav {
+    max-width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">
+    <div class="header-top">
+      <h1 class="header-title">Home</h1>
+      <button class="settings-btn">⚙️</button>
+    </div>
+    
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(1)">Arduino 1</button>
+      <button class="tab" onclick="switchTab(2)">Arduino 2</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="room-header">
+      <div class="room-info">
+        <span class="room-icon">💡</span>
+        <div>
+          <div class="room-name" id="arduino-name">Arduino 1</div>
+          <input type="text" id="ip-display" value="192.168.1.177" 
+                 style="background:transparent;border:none;color:rgba(255,255,255,0.5);font-size:13px;width:150px;">
+        </div>
+      </div>
+      <button class="all-off-btn" onclick="applyArduino(currentArduino)">APPLY ALL</button>
+    </div>
+
+    <div class="lights-list" id="lights-container"></div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="index.html" class="nav-item active">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </a>
+    <a href="scenes.html" class="nav-item">
+      <span class="nav-icon">⚡</span>
+      <span>Scenes</span>
+    </a>
+    <a href="http://192.168.1.151:5009" class="nav-item">
+      <span class="nav-icon">📊</span>
+      <span>Stats</span>
+    </a>
+    <a href="#" class="nav-item">
+      <span class="nav-icon">⚙️</span>
+      <span>Settings</span>
+    </a>
+  </div>
+</div>
+
+<script>
+const stripData = {
+  1: [
+    { id: 1, name: 'LAMP 1', pin: 0, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 2, name: 'LAMP 2', pin: 1, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 3, name: 'LAMP 3', pin: 2, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 4, name: 'LAMP 4', pin: 3, r: 0, g: 0, b: 0, brightness: 100, on: false }
+  ],
+  2: [
+    { id: 5, name: 'LAMP 5', pin: 0, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 6, name: 'LAMP 6', pin: 1, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 7, name: 'LAMP 7', pin: 2, r: 0, g: 0, b: 0, brightness: 100, on: false },
+    { id: 8, name: 'LAMP 8', pin: 3, r: 0, g: 0, b: 0, brightness: 100, on: false }
+  ]
+};
+
+const ipAddresses = {
+  1: '192.168.1.153',
+  2: '192.168.1.178'
+};
+
+let currentArduino = 1;
+
+// **FIX: Track pending requests per strip**
+const pendingRequests = new Map();
+
+function saveStripData() {
+  localStorage.setItem('ledStripData', JSON.stringify(stripData));
+}
+
+function loadStripData() {
+  const saved = localStorage.getItem('ledStripData');
+  if (saved) {
+    const savedData = JSON.parse(saved);
+    for (let arduino in savedData) {
+      if (stripData[arduino]) {
+        savedData[arduino].forEach(savedLight => {
+          const light = stripData[arduino].find(l => l.id === savedLight.id);
+          if (light) {
+            Object.assign(light, savedLight);
+          }
+        });
+      }
+    }
+  }
+}
+
+function createLightCard(arduino, strip) {
+  return `
+    <div class="light-card ${strip.on ? 'active' : ''}" id="card-${strip.id}">
+      <div class="light-header">
+        <div class="light-info">
+          <div class="light-icon-wrapper">💡</div>
+          <div class="light-details">
+            <h3>${strip.name}</h3>
+            <p>Pin ${strip.pin}</p>
+          </div>
+        </div>
+        <button class="toggle-switch ${strip.on ? 'active' : ''}" 
+                onclick="toggleStrip(${arduino}, ${strip.id})"
+                id="toggle-${strip.id}"></button>
+      </div>
+      
+      <div class="light-preview">
+        <div class="light-preview-fill" id="preview-${strip.id}"></div>
+      </div>
+      
+      <div class="color-sliders">
+        <div class="color-slider">
+          <div class="color-label">
+            <span>Red</span>
+            <span class="color-value" id="rVal-${strip.id}">${strip.r}</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" min="0" max="200" value="${strip.r}" 
+                   oninput="updateStrip(${arduino}, ${strip.id}, 'r', this.value)">
+          </div>
+        </div>
+        
+        <div class="color-slider">
+          <div class="color-label">
+            <span>Green</span>
+            <span class="color-value" id="gVal-${strip.id}">${strip.g}</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" min="0" max="200" value="${strip.g}" 
+                   oninput="updateStrip(${arduino}, ${strip.id}, 'g', this.value)">
+          </div>
+        </div>
+        
+        <div class="color-slider">
+          <div class="color-label">
+            <span>Blue</span>
+            <span class="color-value" id="bVal-${strip.id}">${strip.b}</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" min="0" max="200" value="${strip.b}" 
+                   oninput="updateStrip(${arduino}, ${strip.id}, 'b', this.value)">
+          </div>
+        </div>
+        
+        <div class="color-slider">
+          <div class="color-label">
+            <span>Brightness</span>
+            <span class="color-value" id="brightVal-${strip.id}">${strip.brightness}%</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" min="0" max="100" value="${strip.brightness}" 
+                   oninput="updateStrip(${arduino}, ${strip.id}, 'brightness', this.value)">
+          </div>
+        </div>
+      </div>
+      
+      <div class="action-buttons">
+        <button class="btn btn-primary" onclick="applyStrip(${arduino}, ${strip.id})" id="applyBtn-${strip.id}">Apply</button>
+      </div>
+      <div class="status-text" id="status-${strip.id}"></div>
+    </div>
+  `;
+}
+
+function switchTab(arduino) {
+  currentArduino = arduino;
+  document.querySelectorAll('.tab').forEach((tab, i) => {
+    tab.classList.toggle('active', i + 1 === arduino);
+  });
+  document.getElementById('arduino-name').textContent = `Arduino ${arduino}`;
+  document.getElementById('ip-display').value = ipAddresses[arduino];
+  renderLights();
+}
+
+function renderLights() {
+  const container = document.getElementById('lights-container');
+  container.innerHTML = stripData[currentArduino].map(s => createLightCard(currentArduino, s)).join('');
+  stripData[currentArduino].forEach(s => updatePreview(s.id));
+}
+
+function updateStrip(arduino, stripId, param, value) {
+  const strip = stripData[arduino].find(s => s.id === stripId);
+  strip[param] = parseInt(value);
+  const el = document.getElementById(`${param}Val-${stripId}`);
+  if (el) el.textContent = param === 'brightness' ? value + '%' : value;
+  updatePreview(stripId);
+  saveStripData();
+}
+
+function toggleStrip(arduino, stripId) {
+  const strip = stripData[arduino].find(s => s.id === stripId);
+  strip.on = !strip.on;
+  saveStripData();
+  renderLights();
+}
+
+function updatePreview(stripId) {
+  let strip;
+  for (let arduino in stripData) {
+    const found = stripData[arduino].find(s => s.id === stripId);
+    if (found) { strip = found; break; }
+  }
+  if (!strip) return;
+  
+  const finalR = strip.on ? Math.floor(strip.r * strip.brightness / 100) : 0;
+  const finalG = strip.on ? Math.floor(strip.g * strip.brightness / 100) : 0;
+  const finalB = strip.on ? Math.floor(strip.b * strip.brightness / 100) : 0;
+  const el = document.getElementById(`preview-${stripId}`);
+  if (el) {
+    el.style.background = `rgb(${finalR},${finalG},${finalB})`;
+    el.style.width = strip.on ? strip.brightness + '%' : '0%';
+  }
+}
+
+async function applyStrip(arduino, stripId) {
+  const requestKey = `${arduino}-${stripId}`;
+  
+  // **FIX: If there's already a pending request for this strip, ignore this click**
+  if (pendingRequests.has(requestKey)) {
+    console.log(`Request already pending for strip ${stripId}, ignoring`);
+    return;
+  }
+  
+  const ip = ipAddresses[arduino];
+  const strip = stripData[arduino].find(s => s.id === stripId);
+  
+  // **FIX: Create a deep copy of the strip data RIGHT NOW**
+  const stripSnapshot = {
+    pin: strip.pin,
+    r: strip.r,
+    g: strip.g,
+    b: strip.b,
+    brightness: strip.brightness,
+    on: strip.on
+  };
+  
+  console.log(`Sending strip ${stripId}:`, stripSnapshot);
+  
+  const btn = document.getElementById(`applyBtn-${stripId}`);
+  const status = document.getElementById(`status-${stripId}`);
+  
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  status.textContent = 'Sending...';
+  status.className = 'status-text';
+  
+  pendingRequests.set(requestKey, true);
+  
+  const data = {
+    strips: [stripSnapshot]
+  };
+  
+  try {
+    const response = await fetch(`http://${ip}/set`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      mode: 'cors'
+    });
+    
+    if (response.ok) {
+      status.textContent = '✓ Applied';
+      status.className = 'status-text success';
+    } else {
+      status.textContent = '✗ Failed';
+      status.className = 'status-text error';
+    }
+  } catch (err) {
+    status.textContent = '✗ ' + err.message;
+    status.className = 'status-text error';
+  } finally {
+    pendingRequests.delete(requestKey);
+    btn.disabled = false;
+    btn.textContent = 'Apply';
+    setTimeout(() => { 
+      status.textContent = '';
+      status.className = 'status-text';
+    }, 3000);
+  }
+}
+
+async function applyArduino(arduino) {
+  const ip = ipAddresses[arduino];
+  
+  // **FIX: Create deep copy of all strip data**
+  const stripsSnapshot = stripData[arduino].map(s => ({
+    pin: s.pin,
+    r: s.r,
+    g: s.g,
+    b: s.b,
+    brightness: s.brightness,
+    on: s.on
+  }));
+  
+  const data = {
+    strips: stripsSnapshot
+  };
+  
+  try {
+    const response = await fetch(`http://${ip}/set`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      mode: 'cors'
+    });
+    
+    if (response.ok) {
+      alert('✓ All settings applied!');
+    } else {
+      alert('✗ Failed to apply settings');
+    }
+  } catch (err) {
+    alert('✗ Error: ' + err.message);
+  }
+}
+
+loadStripData();
+renderLights();
+</script>
+
+</body>
+</html>
